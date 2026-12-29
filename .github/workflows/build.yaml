@@ -66,6 +66,7 @@ jobs:
           sudo podman pull "${IMAGE}"
           sudo podman run --rm --privileged --pid=host \
             --security-opt label=type:unconfined_t \
+            --security-opt apparmor=unconfined \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
             -v /tmp/bib-out:/output \
             quay.io/centos-bootc/bootc-image-builder:latest \
