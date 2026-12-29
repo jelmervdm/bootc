@@ -59,24 +59,30 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           df -h
 
+      - name: Install qemu-utils
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-utils
+
       - name: Pull edge image and build seed qcow2
         run: |
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           mkdir -p /tmp/bib-out
           IMAGE="ghcr.io/${{ github.repository }}/edge:latest"
           sudo podman pull "${IMAGE}"
-          sudo docker run --rm --privileged --pid=host \
-            --security-opt apparmor=unconfined \
+          truncate -s 10G /tmp/bib-out/seed.raw
+          sudo podman run --rm --privileged --pid=host --ipc=host \
             --security-opt label=type:unconfined_t \
-            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            -v /dev:/dev \
+            -v /var/lib/containers:/var/lib/containers \
             -v /tmp/bib-out:/output \
-            quay.io/centos-bootc/bootc-image-builder:latest \
-            --type qcow2 \
-            --rootfs xfs \
-            --local \
-            "${IMAGE}"
-          sudo mv /tmp/bib-out/qcow2/disk.qcow2 /tmp/seed.qcow2
+            "${IMAGE}" \
+            bootc install to-disk \
+              --via-loopback \
+              --generic-image \
+              --filesystem ext4 \
+              --wipe \
+              /output/seed.raw
+          sudo qemu-img convert -f raw -O qcow2 -c /tmp/bib-out/seed.raw /tmp/seed.qcow2
           sudo chown "$(id -u):$(id -g)" /tmp/seed.qcow2
+          sudo rm -f /tmp/bib-out/seed.raw
           ls -lh /tmp/seed.qcow2
 
       - name: Publish seed release asset
