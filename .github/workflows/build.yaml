@@ -61,17 +61,18 @@ jobs:
 
       - name: Pull edge image and build seed qcow2
         run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           mkdir -p /tmp/bib-out
           IMAGE="ghcr.io/${{ github.repository }}/edge:latest"
           sudo podman pull "${IMAGE}"
-          sudo podman run --rm --privileged --pid=host \
-            --security-opt label=type:unconfined_t \
+          sudo docker run --rm --privileged --pid=host \
             --security-opt apparmor=unconfined \
+            --security-opt label=type:unconfined_t \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
             -v /tmp/bib-out:/output \
             quay.io/centos-bootc/bootc-image-builder:latest \
             --type qcow2 \
-            --rootfs ext4 \
+            --rootfs xfs \
             --local \
             "${IMAGE}"
           sudo mv /tmp/bib-out/qcow2/disk.qcow2 /tmp/seed.qcow2
