@@ -41,6 +41,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: images/${{ matrix.target }}
+          file: images/${{ matrix.target }}/Containerfile
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
             ghcr.io/${{ github.repository }}/${{ matrix.target }}:latest
