@@ -16,12 +16,10 @@ RUN dnf install -y \
 
 RUN systemctl enable \
       qemu-guest-agent.service \
-      cloud-init-local.service \
-      cloud-init.service \
-      cloud-config.service \
-      cloud-final.service \
       firewalld.service \
-      prometheus-node-exporter.service \
-      bootc-fetch-apply-updates.timer
+      bootc-fetch-apply-updates.timer \
+    && for u in cloud-init-main.service cloud-init-local.service cloud-init-network.service cloud-init.service cloud-config.service cloud-final.service prometheus-node-exporter.service node_exporter.service; do \
+         if [ -f "/usr/lib/systemd/system/$u" ]; then systemctl enable "$u"; fi; \
+       done
 
 RUN bootc container lint
