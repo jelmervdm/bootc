@@ -1,0 +1,39 @@
+FROM quay.io/fedora/fedora-bootc:45
+
+ARG K3S_VERSION=v1.37.4+k3s1
+
+RUN dnf install -y \
+      qemu-guest-agent \
+      cloud-init \
+      nfs-utils \
+      iscsi-initiator-utils \
+      prometheus-node-exporter \
+      curl \
+      btop \
+      jq \
+      openssl3-libs \
+      container-selinux \
+      policycoreutils-python-utils \
+    && dnf clean all \
+    && rm -rf /var/log/dnf* /var/cache/libdnf5 /run/dnf /usr/lib/tmpfiles.d/tpm2-tss-fapi.conf
+
+RUN K3S_URL_VER="${K3S_VERSION//+/%2B}" \
+    && curl -fsSL "https://github.com/k3s-io/k3s/releases/download/${K3S_URL_VER}/k3s" -o /usr/bin/k3s \
+    && chmod 0755 /usr/bin/k3s \
+    && ln -sf /usr/bin/k3s /usr/bin/kubectl \
+    && ln -sf /usr/bin/k3s /usr/bin/crictl \
+    && ln -sf /usr/bin/k3s /usr/bin/ctr
+
+COPY overlay/ /
+
+RUN systemctl enable \
+      qemu-guest-agent.service \
+      cloud-init-local.service \
+      cloud-init.service \
+      cloud-config.service \
+      cloud-final.service \
+      prometheus-node-exporter.service \
+      bootc-fetch-apply-updates.timer \
+      k3s.service
+
+RUN bootc container lint
