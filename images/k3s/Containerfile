@@ -1,4 +1,4 @@
-FROM ghcr.io/ublue-os/ucore:stable-nvidia
+FROM quay.io/fedora/fedora-bootc:45
 
 ARG K3S_VERSION=v1.37.4+k3s1
 
@@ -16,6 +16,23 @@ RUN dnf install -y \
       policycoreutils-python-utils \
     && dnf clean all \
     && rm -rf /var/log/dnf* /var/cache/libdnf5 /run/dnf /usr/lib/tmpfiles.d/tpm2-tss-fapi.conf
+
+# NVIDIA open kernel modules (RTX 3060 / Ampere is supported) built against the
+# image's own kernel via akmods, plus the container toolkit for k3s/containerd.
+RUN dnf install -y \
+      "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
+      "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm" \
+    && curl -fsSL https://nvidia.github.io/libnvidia-container/stable/rpm/nvidia-container-toolkit.repo \
+         -o /etc/yum.repos.d/nvidia-container-toolkit.repo \
+    && echo "%_with_kmod_nvidia_open 1" > /etc/rpm/macros.nvidia-kmod \
+    && KVER="$(rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' | sort -V | tail -n1)" \
+    && dnf install -y "kernel-devel-${KVER}" akmods gcc make elfutils-libelf-devel \
+    && dnf install -y akmod-nvidia xorg-x11-drv-nvidia-cuda nvidia-container-toolkit \
+    && akmods --force --kernels "${KVER}" \
+    && modinfo -k "${KVER}" nvidia >/dev/null \
+    && dnf remove -y "kernel-devel-${KVER}" gcc make elfutils-libelf-devel \
+    && dnf clean all \
+    && rm -rf /var/log/dnf* /var/log/akmods /var/cache/akmods /var/cache/libdnf5 /run/dnf
 
 RUN K3S_URL_VER="${K3S_VERSION//+/%2B}" \
     && curl -fsSL "https://github.com/k3s-io/k3s/releases/download/${K3S_URL_VER}/k3s" -o /usr/bin/k3s \
