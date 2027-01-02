@@ -1,0 +1,3 @@
+# Replaces NFD/GFD: lets the nvidia-device-plugin DaemonSet schedule here.
+node-label+:
+  - "nvidia.com/gpu.present=true"
