@@ -1,5 +1,6 @@
 FROM quay.io/fedora/fedora-bootc:45
 
+# renovate: datasource=github-releases depName=k3s-io/k3s
 ARG K3S_VERSION=v1.37.4+k3s1
 
 RUN dnf install -y \
@@ -43,9 +44,11 @@ RUN K3S_URL_VER="${K3S_VERSION//+/%2B}" \
 
 COPY overlay/ /
 
-RUN systemctl enable \
+RUN chmod 0755 /usr/local/bin/check-iscsi.sh /usr/local/bin/bootc-update-apply.sh \
+    && systemctl enable \
       qemu-guest-agent.service \
       bootc-fetch-apply-updates.timer \
+      nas-watchdog.timer \
       k3s.service \
     && for u in cloud-init-main.service cloud-init-local.service cloud-init-network.service cloud-init.service cloud-config.service cloud-final.service prometheus-node-exporter.service node_exporter.service; do \
          if [ -f "/usr/lib/systemd/system/$u" ]; then systemctl enable "$u"; fi; \

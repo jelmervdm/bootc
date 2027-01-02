@@ -1,0 +1,6 @@
+[Unit]
+Description=Check WD EX2 iSCSI Connection
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/check-iscsi.sh
